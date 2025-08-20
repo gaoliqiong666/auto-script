@@ -1,0 +1,23 @@
+flowchart TD
+    Start([启动/初始化])
+    Start -->|setup_frame2| UI[初始化界面组件]
+    UI -->|选择用例、Sheet、脚本库| 用户操作
+    用户操作 -->|点击一键转换| ExecuteBtn[execute_script 按钮]
+    ExecuteBtn -->|新线程| ThreadTarget[thread_target 函数]
+    ThreadTarget -->|1. 读取用例| ReadExcel[read_excel_and_process]
+    ThreadTarget -->|2. 处理预期| CreateExpect[create_expectations]
+    ThreadTarget -->|3. 合并预期| MergeExpect[merge_expectations]
+    ThreadTarget -->|输出| Output[输出到文本框]
+    ReadExcel -->|遍历用例行| ForEachRow[for row in df]
+    ForEachRow -->|处理步骤| GetSteps[get_steps]
+    GetSteps -->|处理循环/重复| ProcessSteps[process_steps_with_suffix]
+    ProcessSteps -->|查找素材| FindFile[find_file_with_suffix]
+    ProcessSteps -->|返回文件列表| MergeFiles[merge_files]
+    MergeFiles -->|保存合并脚本| Output
+    CreateExpect -->|遍历行| ProcessRow[process_row]
+    ProcessRow -->|查找模板| FindFileRec[find_file_recursive]
+    ProcessRow -->|生成临时文件| 临时文件
+    MergeExpect -->|遍历临时文件| 合并到脚本库
+    Output -->|显示进度/结果| End([结束])
+    用户操作 -->|点击打开脚本库文件夹| OpenFolder[open_script_lib_folder]
+    OpenFolder -->|打开资源管理器| End
