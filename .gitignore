@@ -1,0 +1,20 @@
+# Python 缓存文件
+__pycache__/
+*.pyc
+
+# 临时和中间文件夹
+临时文件/
+功能用例库/
+脚本素材库/
+自动化源文件/
+checkpoints/
+huggingface/
+record_file/
+model/
+
+# Excel 文件和日志
+*.xlsx
+*.log
+
+# VS Code 配置
+.vscode/
