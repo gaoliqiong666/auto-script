@@ -1,0 +1,49 @@
+flowchart TD
+    A["setup_frame2(frame, root)"] --> B[update_case_names]
+    A --> C[update_sheet_names]
+    A --> D[execute_script]
+    A --> E[open_script_lib_folder]
+    A --> F[print_to_output]
+    D -->|线程| D1[thread_target]
+    D1 --> G[read_excel_and_process]
+    D1 --> H[create_expectations]
+    D1 --> I[merge_expectations]
+    G --> G1[get_steps]
+    G --> G2[get_files_in_folder]
+    G --> G3[process_steps]
+    G3 --> G4[process_all_step]
+    G3 --> G5[match_files]
+    G4 --> G6[parse_action]
+    G4 --> G7[generate_output_table]
+    G4 --> G8[add_row_to_output]
+    G --> G9[merge_files]
+    H --> H1[process_row]
+    H1 --> H2[find_file_recursive]
+    I --> I1[合并预期结果到脚本库]
+    
+    subgraph 主要流程
+        A
+        D
+        E
+    end
+    
+    subgraph 脚本处理
+        G
+        G1
+        G2
+        G3
+        G4
+        G5
+        G6
+        G7
+        G8
+        G9
+    end
+    
+    subgraph 预期处理
+        H
+        H1
+        H2
+        I
+        I1
+    end

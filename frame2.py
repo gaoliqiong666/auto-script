@@ -1,4 +1,3 @@
-# 需要新增个需求，就是压力测试的话，怎么整，或者一个步骤需要进行N次，怎么整
 from dataclasses import replace
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
@@ -228,66 +227,6 @@ def setup_frame2(frame, root):
             if "df" in locals():
                 del df
 
-    # def read_excel_and_process(
-    #     excel_file_path, sheet_name, xx_folder_path, output_text
-    # ):
-    #     try:
-    #         # 读取Excel文件
-    #         df = pd.read_excel(excel_file_path, sheet_name=sheet_name)
-
-    #         print(f"\n========== 开始处理Excel文件 ===========")
-    #         print(f"文件路径: {excel_file_path}")
-    #         print(f"Sheet页: {sheet_name}")
-    #         print(f"脚本素材库路径: {xx_folder_path}")
-
-    #         for index, row in df.iterrows():
-    #             print(f"\n########## 处理第 {index+1} 行 ##########")
-    #             input_steps = row["操作步骤"]
-    #             print(f"操作步骤: {input_steps}")
-
-    #             automation_file_names = row[
-    #                 "自动化脚本名称"
-    #             ]  # 分割自动化脚本名称，生成多个脚本
-    #             # 去除自动化脚本名称不可见字符
-    #             automation_file_names = (
-    #                 automation_file_names.replace("\n", "").replace("\r", "").strip()
-    #             )
-    #             automation_file_names = automation_file_names.split("；")  # 全角分号
-
-    #             for automation_file_name in automation_file_names:
-    #                 print(f"自动化脚本名称: {automation_file_name}")
-    #                 # 确定文件后缀
-    #                 suffix = ""
-    #                 if "{ROC}" in automation_file_name:
-    #                     suffix = "{ROC}"
-    #                 elif "{SE}" in automation_file_name:
-    #                     suffix = "{SE}"
-    #                 elif "{WE}" in automation_file_name:
-    #                     suffix = "{WE}"
-    #                 print(f"处理自动化文件: {automation_file_name}, 后缀: {suffix}")
-
-    #                 print("处理操作步骤过程中……")
-    #                 steps = get_steps(input_steps)
-    #                 all_matching_files = process_steps(steps, xx_folder_path, suffix)
-    #                 print(f"最终匹配到的素材文件: {all_matching_files}")
-    #                 if not all_matching_files:
-    #                     print(
-    #                         f"警告：没有找到任何素材文件，未生成脚本: {automation_file_name}"
-    #                     )
-    #                 # xx_files = get_files_in_folder(xx_folder_path)
-    #                 print("处理预期结果过程中……")
-    #                 # all_matching_files = process_steps(steps, xx_files)
-
-    #                 # 根据automation_file_name保存合并后的文件
-    #                 merge_files(all_matching_files, automation_file_name)
-
-    #     except Exception as e:
-    #         print(f"处理Excel文件时发生错误：{e}")
-    #     finally:
-    #         # 清理缓存
-    #         if "df" in locals():
-    #             del df
-
     def get_steps(input_steps):
         """将输入的操作步骤按行拆分"""
         if not input_steps:
@@ -389,26 +328,38 @@ def setup_frame2(frame, root):
         # 处理重复和循环逻辑
         for step in steps:
             step = step.strip()
-            # 检查是否有"循环N次"标记
-            row_repeat_match = re.search(r"[，,]?\s*循环(\d+)次$", step)
-            if row_repeat_match:
-                row_repeat_count = int(row_repeat_match.group(1))
-                step_without_loop = re.sub(r"，?循环\d+次$", "", step)
-                for i in range(row_repeat_count):
-                    expanded_steps.append(step_without_loop)
+            # 处理“循环N次”，整行所有[]内容循环
+            loop_match = re.search(r"[，,]?\s*循环(\d+)次$", step)
+            if loop_match:
+                loop_count = int(loop_match.group(1))
+                step_without_loop = re.sub(r"[，,]?\s*循环\d+次$", "", step)
+                bracket_items = re.findall(r"\[(.*?)\]", step_without_loop)
+                for _ in range(loop_count):
+                    for item in bracket_items:
+                        expanded_steps.append(f"[{item}]")
                 continue
 
-            # 检查是否有"重复N次"或"N=数字"标记
-            repeat_count = 1
+            # 处理“重复N次”，最近的[]重复，前面的只保留一次
             repeat_match = re.search(r"(重复|N=)(\d+)", step)
             if repeat_match:
                 repeat_count = int(repeat_match.group(2))
-                step = re.sub(r"(重复|N=)\d+", "", step)
-            else:
-                repeat_count = 1
+                step_without_repeat = re.sub(r"(重复|N=)\d+", "", step)
+                bracket_items = re.findall(r"\[(.*?)\]", step_without_repeat)
+                if bracket_items:
+                    # 前面的[]只保留一次，最后一个[]重复N次
+                    for item in bracket_items[:-1]:
+                        expanded_steps.append(f"[{item}]")
+                    last_item = bracket_items[-1]
+                    for _ in range(repeat_count):
+                        expanded_steps.append(f"[{last_item}]")
+                else:
+                    # 没有[]内容则原样重复
+                    for _ in range(repeat_count):
+                        expanded_steps.append(step_without_repeat.strip())
+                continue
 
-            for i in range(repeat_count):
-                expanded_steps.append(step.strip())
+            # 普通步骤
+            expanded_steps.append(step.strip())
 
         # 处理每个步骤
         for step in expanded_steps:
@@ -454,24 +405,9 @@ def setup_frame2(frame, root):
                     return file_path
         print(f"未找到文件: {content} (带后缀: {suffix})")
 
-        # # 首先尝试查找带后缀的文件
-        # file_with_suffix = os.path.join(folder_path, f"{content}{suffix}.xlsx")
-        # print(f"尝试查找: {file_with_suffix}")
-        # if os.path.exists(file_with_suffix):
-        #     print(f"找到文件: {file_with_suffix}")
-        #     return file_with_suffix
-
-        # # 如果没有找到带后缀的文件，尝试查找不带后缀的文件
-        # file_without_suffix = os.path.join(folder_path, f"{content}.xlsx")
-        # print(f"尝试查找: {file_without_suffix}")
-        # if os.path.exists(file_without_suffix):
-        #     print(f"找到文件: {file_without_suffix}")
-        #     return file_without_suffix
-
-        # print(f"未找到文件: {content}")
         return None
 
-    # 处理完成预期输出的部分
+    # -------------------处理完成预期输出的部分------------------------------------------
 
     def find_file_recursive(folder_path, file_name):
         # 遍历文件夹及其子文件夹中的所有文件
@@ -575,7 +511,7 @@ def setup_frame2(frame, root):
         df = pd.read_excel(file_path, sheet_name=sheet_name)
 
         for index, row in df.iterrows():
-            print(f"Processing row {index}...")
+            print_to_output(f"Processing row {index}...\n")
             process_row(row)
 
     def merge_expectations():
@@ -617,7 +553,7 @@ def setup_frame2(frame, root):
             #         f"File {b_file} in folder B does not have corresponding file in folder A."
             #     )
 
-        print("Merge operation completed successfully.")
+        print_to_output("Merge operation completed successfully.")
 
     # 页面操作说明
     description = (
@@ -630,3 +566,81 @@ def setup_frame2(frame, root):
     )
     desc_label = tk.Label(frame, text=description, justify="left", fg="blue")
     desc_label.grid(row=4, column=0, columnspan=3, sticky="w", padx=10, pady=10)
+
+    # 依赖函数：提取方括号内文件名
+    def extract_filenames_from_column(column_data):
+        filenames = set()
+        for cell in column_data:
+            if pd.notna(cell):
+                matches_en = re.findall(r"\[(.*?)\]", str(cell))
+                matches_cn = re.findall(r"【(.*?)】", str(cell))
+                filenames.update(matches_en)
+                filenames.update(matches_cn)
+        return filenames
+
+    # 依赖函数：获取所有Excel文件路径
+    def get_all_excel_files(folder):
+        excel_files = []
+        for root_, _, files in os.walk(folder):
+            for file in files:
+                if file.endswith((".xlsx", ".xls")):
+                    excel_files.append(os.path.join(root_, file))
+        return excel_files
+
+    # --------------查找缺失文件功能-------------------------------------
+
+    def find_missing_filenames_in_excel():
+        # 直接读取界面已选的用例文件和Sheet页
+        case_name = case_name_var.get().strip()
+        sheet_name = sheet_name_var.get().strip()
+        if not case_name:
+            output_text.insert(tk.END, "请先选择用例文件名称\n")
+            output_text.see(tk.END)
+            return
+        if not sheet_name:
+            output_text.insert(tk.END, "请先选择Sheet页\n")
+            output_text.see(tk.END)
+            return
+
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        excel_path = os.path.join(current_dir, "功能用例库", case_name + ".xlsx")
+
+        if not os.path.exists(excel_path):
+            output_text.insert(tk.END, f"用例文件不存在: {excel_path}\n")
+            output_text.see(tk.END)
+            return
+
+        try:
+            df = pd.read_excel(excel_path, sheet_name=sheet_name)
+            filenames = set()
+            for column in ["预期结果", "操作步骤", "前置条件"]:
+                if column in df.columns:
+                    filenames.update(extract_filenames_from_column(df[column]))
+            folder_b = os.path.join(current_dir, "脚本素材库")
+            filenames_in_b = set()
+            for excel_file in get_all_excel_files(folder_b):
+                # 素材库文件名去掉{XX}后缀
+                base_name = os.path.splitext(os.path.basename(excel_file))[0]
+                cleaned_name = re.sub(r"\{.*?\}", "", base_name).strip()
+                if cleaned_name:
+                    filenames_in_b.add(cleaned_name)
+            # for excel_file in get_all_excel_files(folder_b):
+            #     filenames_in_b.add(os.path.splitext(os.path.basename(excel_file))[0])
+            missing_filenames = filenames - filenames_in_b
+            output_text.insert(
+                tk.END,
+                f"脚本素材库中不存在的文件名数量: {len(missing_filenames)}\n",
+            )
+            output_text.insert(
+                tk.END, f"脚本素材库中不存在的文件名: {missing_filenames}\n"
+            )
+            output_text.see(tk.END)
+        except Exception as e:
+            output_text.insert(tk.END, f"读取Excel或Sheet页失败: {e}\n")
+            output_text.see(tk.END)
+
+    # 输出框下方添加按钮
+    find_missing_button = ttk.Button(
+        frame, text="选择Excel查找缺失文件", command=find_missing_filenames_in_excel
+    )
+    find_missing_button.grid(row=5, column=0, columnspan=2, pady=5, sticky=tk.EW)
