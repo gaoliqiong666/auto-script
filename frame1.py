@@ -40,18 +40,28 @@ def setup_frame1(frame, root):
     output_text = tk.Text(frame, height=10, width=100, font=('Helvetica', 10))
     output_text.configure(state='disabled')  # 设置为只读模式
 
-    # 初始化轻量级中文语义模型
-    try:
-        # 使用轻量级的中文语义模型
-        embedding_model = SentenceTransformer('D:\\app_auto_to_script_2025-07-18\\model',local_files_only=True)
-        output_text.configure(state='normal')
-        output_text.insert(tk.END, "语义匹配模型加载成功\n")
-        output_text.configure(state='disabled')
-    except Exception as e:
-        output_text.configure(state='normal')
-        output_text.insert(tk.END, f"模型加载失败，将使用传统匹配方法: {e}\n")
-        output_text.configure(state='disabled')
-        embedding_model = None
+    # 初始化全局变量,用于延迟加载模型
+    global embedding_model
+    embedding_model = None
+
+    def load_model_if_needed():
+        """
+        懒加载方式初始化模型,仅在需要时加载
+        """
+        global embedding_model
+        if embedding_model is None:
+            try:
+                embedding_model = SentenceTransformer('D:\\app_auto_to_script_2025-07-18\\model',local_files_only=True)
+                output_text.configure(state='normal')
+                output_text.insert(tk.END, "语义匹配模型加载成功\n")
+                output_text.configure(state='disabled')
+                return True
+            except Exception as e:
+                output_text.configure(state='normal')
+                output_text.insert(tk.END, f"模型加载失败，将使用传统匹配方法: {e}\n")
+                output_text.configure(state='disabled')
+                return False
+        return True
 
     def find_xlsx_files(directory):
         """
@@ -463,7 +473,7 @@ def setup_frame1(frame, root):
                                     match_type = "包含匹配"
 
                     # 3. 语义相似度匹配
-                    if best_match is None and embedding_model is not None:
+                    if best_match is None and load_model_if_needed():  # 需要时加载模型
                         try:
                             target_embedding = embedding_model.encode([target_content])
                             file_embeddings = embedding_model.encode(available_files)

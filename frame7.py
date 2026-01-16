@@ -332,13 +332,7 @@ class AppOutput:
             
             # 确保'执行结果'列为字符串类型，并将'nan'替换为空字符串
             df['执行结果'] = df['执行结果'].astype(str).replace('nan', '')
-            
-            # 确保'执行结果'为字符串
-            if '执行输出' not in df.columns:
-                df['执行输出'] = df['执行输出'].astype(str)
-            else:
-                df['执行输出'] = ""
-            
+
             # 获取执行文件夹中的所有文件
             execute_dir = self.run_script_dir.get()
             if not execute_dir:
@@ -367,33 +361,20 @@ class AppOutput:
                 if matching_files:
                     # 读取每个匹配文件的Test_result
                     results_for_file = []
-                    remarks_for_file = []
                     for match_file in matching_files:
                         try:
                             file_path = os.path.join(execute_dir, match_file)
                             result_df = pd.read_excel(file_path)
                             
                             if 'Test_result' in result_df.columns:
-                                # 获取非空的Test_result值及对应remark
-                                for idx, test_result in result_df['Test_result'].dropna().items():
-                                    result = test_result
-                                    if isinstance(result, str):
-                                        result = result.strip().upper()
-                                        results_for_file.append(result)
-                                        # 获取remark列内容
-                                        remark = ""
-                                        if 'Remark' in result_df.columns:
-                                            remark = str(result_df.at[idx, 'Remark']) if not pd.isna(result_df.at[idx, 'Remark']) else ""
-                                        remarks_for_file.append(remark)
-                            # if 'Test_result' in result_df.columns:
-                            #     # 获取非空的Test_result值
-                            #     test_results = result_df['Test_result'].dropna()
-                            #     if not test_results.empty:
-                            #         result = test_results.iloc[-1]  # 获取最后一个非空值
+                                # 获取非空的Test_result值
+                                test_results = result_df['Test_result'].dropna()
+                                if not test_results.empty:
+                                    result = test_results.iloc[-1]  # 获取最后一个非空值
                                     
-                            #         if isinstance(result, str):
-                            #             result = result.strip().upper()  # 统一转换为大写并去除空格
-                            #             results_for_file.append(result)
+                                    if isinstance(result, str):
+                                        result = result.strip().upper()  # 统一转换为大写并去除空格
+                                        results_for_file.append(result)
                         except Exception as e:
                             print(f"处理文件 {match_file} 时出错: {e}")
                             
@@ -405,11 +386,6 @@ class AppOutput:
                                 df.at[index, '执行结果'] = 'PASS'
                             else:
                                 df.at[index, '执行结果'] = ''  # 如果结果既不是PASS也不是FAIL，则设为空字符串
-                            # 合并remark内容，按行拼接
-                            remark_text = "\n".join([r for r in remarks_for_file if r])
-                            print(remark_text)
-                            if '执行输出' in df.columns:
-                                df.at[index, '执行输出'] = remark_text
 
             # 读取原始Excel文件中的所有sheet
             with pd.ExcelFile(excel_file) as xls:

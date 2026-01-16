@@ -4,9 +4,6 @@ __pycache__/
 
 # 临时和中间文件夹
 临时文件/
-功能用例库/
-脚本素材库/
-自动化源文件/
 checkpoints/
 huggingface/
 record_file/
@@ -18,3 +15,6 @@ model/
 
 # VS Code 配置
 .vscode/
+
+# 环境
+.venv
